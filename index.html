@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>双路推塔 · 皇室对决 | FPGA 课程设计</title>
+  <meta name="description" content="双路推塔·皇室对决：基于 Cyclone III FPGA 与 VGA 640×480 的双路推塔游戏。3 分钟倒计时、加时平分血、国王塔爆炸、4 兵种、单机三难度与双人同屏。">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="bg-glow" aria-hidden="true"></div>
+
+  <header class="site-header" id="top">
+    <div class="wrap header-inner">
+      <a class="brand" href="#top" aria-label="双路推塔 首页">
+        <span class="brand-mark">塔</span>
+        <span class="brand-text">双路推塔<small>皇室对决</small></span>
+      </a>
+      <button class="nav-toggle" id="navToggle" aria-label="打开导航" aria-expanded="false">☰</button>
+      <nav class="nav" id="nav">
+        <a href="#intro">概览</a>
+        <a href="#rules">玩法</a>
+        <a href="#cards">兵种</a>
+        <a href="#controls">操作</a>
+        <a href="#shots">截图</a>
+        <a href="#tech">实现</a>
+        <a href="#team">团队</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- ================= HERO ================= -->
+    <section class="hero">
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <div class="badge">FPGA 课程设计 · 当前版本 v7</div>
+          <h1>双路推塔<span class="dot">·</span><br><em>皇室对决</em></h1>
+          <p class="lead">
+            一块 <strong>Cyclone III EP3C55</strong> 开发板、一路 <strong>VGA 640×480</strong> 信号、两条兵线。
+            没有帧缓存，全部画面按像素实时合成；<strong>3 分钟</strong>内拆掉对方国王塔，或拖到<strong>加时平分血</strong>——
+            谁先扛不住，塔就会在火光里炸开。
+          </p>
+          <div class="hero-actions">
+            <a class="btn primary" href="#rules">查看玩法</a>
+            <a class="btn ghost" href="#shots">看实机截图</a>
+          </div>
+          <ul class="hero-tags">
+            <li>单机 3 难度</li>
+            <li>双人同屏</li>
+            <li>4 兵种</li>
+            <li>3 分钟倒计时 + 加时</li>
+            <li>LCD1602 状态屏</li>
+            <li>8 色 VGA</li>
+          </ul>
+        </div>
+        <div class="hero-visual">
+          <div class="crt">
+            <img src="assets/img/dual.png" alt="双人模式游戏画面：VGA 640×480 实拍仿真帧" width="640" height="480">
+            <span class="crt-label">VGA · 640×480 · 8 色 · 真实 RTL 仿真帧</span>
+          </div>
+          <div class="float-card fc1"><b>150</b><span>巨人血量</span></div>
+          <div class="float-card fc2"><b>03:00</b><span>冷静期倒计时</span></div>
+        </div>
+      </div>
+      <div class="wrap stat-strip">
+        <div><b>640×480</b><span>VGA 分辨率</span></div>
+        <div><b>25 MHz</b><span>像素时钟</span></div>
+        <div><b>3:00</b><span>战斗倒计时</span></div>
+        <div><b>4</b><span>可部署兵种</span></div>
+        <div><b>3</b><span>AI 难度</span></div>
+        <div><b>12,174</b><span>逻辑单元 (22%)</span></div>
+      </div>
+    </section>
+
+    <!-- ================= INTRO ================= -->
+    <section class="section" id="intro">
+      <div class="wrap">
+        <div class="section-head">
+          <span class="eyebrow">01 / 概览</span>
+          <h2>两条路，一座塔，三分钟</h2>
+          <p>从菜单选模式、选难度，到放兵、对线、拆塔；所有逻辑与画面都在一块 FPGA 里完成。</p>
+        </div>
+        <div class="feature-grid">
+          <article class="feature">
+            <div class="f-icon">⏱</div>
+            <h3>3 分钟倒计时</h3>
+            <p>VGA 顶部与 LCD 第 1 行同步显示 <code>03:00</code>；暂停停表。到点未分胜负就进入加时。</p>
+          </article>
+          <article class="feature">
+            <div class="f-icon">💥</div>
+            <h3>加时平分血</h3>
+            <p>加时中止出兵，双方国王塔每 0.5 秒同时 −5 血；先到 0 者输，同一拍到 0 判平局。</p>
+          </article>
+          <article class="feature">
+            <div class="f-icon">🏰</div>
+            <h3>国王塔</h3>
+            <p>100 血、8 伤害 / 0.75 秒；塔旁实时显示血量数值，受击闪黄、归零后播放约 1.5 秒爆炸。</p>
+          </article>
+          <article class="feature">
+            <div class="f-icon">⛰</div>
+            <h3>巨人 &amp; 围杀</h3>
+            <p>5 费 150 血的巨人无视小兵直扑塔；但同路兵会优先集火、6 格内回头追，弓手还能回身射。</p>
+          </article>
+          <article class="feature">
+            <div class="f-icon">🧙</div>
+            <h3>单机 / 双人</h3>
+            <p>单机三档 AI（易/中/难），或同一块板上两人各用 F1–F7 / F4–F10 对打。</p>
+          </article>
+          <article class="feature">
+            <div class="f-icon">🖥</div>
+            <h3>LCD1602 状态屏</h3>
+            <p>第 1 行显示倒计时 / 状态，第 2 行显示完整网址 <code>http://localhost</code>。</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= RULES ================= -->
+    <section class="section alt" id="rules">
+      <div class="wrap">
+        <div class="section-head">
+          <span class="eyebrow">02 / 玩法规则</span>
+          <h2>怎么赢？先拆塔，或者熬到加时</h2>
+          <p>规则不复杂，但每一步都在抢节奏：圣水、卡牌冷却、两格兵槽，以及一座只有 100 血的塔。</p>
+        </div>
+        <div class="rule-grid">
+          <article class="rule-card">
+            <h3><span>01</span>圣水与卡牌</h3>
+            <ul class="ticks">
+              <li>圣水 0–10，每 2 秒 +1，开局 5 点。</li>
+              <li>每张卡独立冷却 3 秒；每方同时最多 2 个兵在场。</li>
+              <li>F1/F4 循环选卡，F2/F5 切左路/右路，F6/F9 投放。</li>
+            </ul>
+          </article>
+          <article class="rule-card">
+            <h3><span>02</span>兵线</h3>
+            <ul class="ticks">
+              <li>左路 / 右路，各 16 格；过河后继续向对方国王塔推进。</li>
+              <li>兵会攻击同路攻击范围内最近的敌兵；到达塔下后打塔。</li>
+              <li>弓箭手有 3 格射程，箭矢带方向位，前后都能射。</li>
+            </ul>
+          </article>
+          <article class="rule-card">
+            <h3><span>03</span>塔与血条</h3>
+            <ul class="ticks">
+              <li>塔 100 血；每 0.75 秒一发 8 伤害炮弹，单塔同时最多 1 发在飞。</li>
+              <li>塔血条 68×8：&gt;66% 绿、33–66% 黄、&lt;33% 红；受击闪白。</li>
+              <li>塔旁显示 3 位血量数字；归零 → 爆炸 → 结算。</li>
+            </ul>
+          </article>
+          <article class="rule-card">
+            <h3><span>04</span>倒计时与加时</h3>
+            <ul class="ticks">
+              <li>3:00 内拆掉对方塔即胜；暂停时倒计时冻结。</li>
+              <li>到 00:00 仍无胜负 → 加时：停出兵、停 AI，双方塔每 0.5 秒同时 −5。</li>
+              <li>血少先到 0 者输；同时到 0 → <strong>平局</strong>（两塔同时爆炸）。</li>
+            </ul>
+          </article>
+          <article class="rule-card">
+            <h3><span>05</span>巨人与围杀</h3>
+            <ul class="ticks">
+              <li>巨人：5 费 / 150 血 / 20 伤害每 0.8s / 0.8s 一格，只打塔、无视小兵。</li>
+              <li>非巨人兵：攻击范围内有敌方巨人 → 先打巨人；无目标时在 6 格内会回头追击。</li>
+              <li>国王塔射程内有巨人时优先打巨人（不同路也会选巨人所在路）。</li>
+            </ul>
+          </article>
+          <article class="rule-card">
+            <h3><span>06</span>操作速查</h3>
+            <ul class="ticks">
+              <li>P1：F1 选卡 / F2 切路 / F6 投放 / F7 暂停。</li>
+              <li>P2：F4 选卡 / F5 切路 / F9 投放 / F10 暂停。</li>
+              <li>通用：F3 暂停/继续/确认，F8 返回；结算 F6 重开、F8 回菜单。</li>
+            </ul>
+          </article>
+        </div>
+        <p class="note">※ 加农炮与第 5 张卡（3 费 / 80 血 / 15 秒 / 10 伤害每 0.8 秒 / 射程 3 格）正在 v8 开发中，尚未进入当前 .sof；上方规则均为 v7 已实现内容。</p>
+      </div>
+    </section>
+
+    <!-- ================= CARDS ================= -->
+    <section class="section" id="cards">
+      <div class="wrap">
+        <div class="section-head">
+          <span class="eyebrow">03 / 兵种图鉴</span>
+          <h2>四张卡，四种解法</h2>
+          <p>第 2 版造型：16×16（巨人 20×20），P1 青/蓝、P2 红/品红，黄点缀；全部 8 色以内。</p>
+        </div>
+        <div class="card-grid">
+          <article class="unit-card">
+            <div class="unit-top"><img class="unit-icon" src="assets/img/unit_minion.png" alt="小兵 造型" width="96" height="96"><span class="cost">2</span></div>
+            <h3>小兵</h3>
+            <p class="unit-sub">便宜、快、铺场</p>
+            <dl class="stats">
+              <div><dt>血量</dt><dd>20</dd></div>
+              <div><dt>攻击</dt><dd>5 / 0.5s</dd></div>
+              <div><dt>移速</dt><dd>0.25s / 格</dd></div>
+              <div><dt>射程</dt><dd>近战 1 格</dd></div>
+            </dl>
+          </article>
+          <article class="unit-card">
+            <div class="unit-top"><img class="unit-icon" src="assets/img/unit_knight.png" alt="骑士（王子）造型" width="96" height="96"><span class="cost">4</span></div>
+            <h3>骑士 <small>参考“王子”</small></h3>
+            <p class="unit-sub">羽饰头盔 + 长枪，前排硬骨头</p>
+            <dl class="stats">
+              <div><dt>血量</dt><dd>50</dd></div>
+              <div><dt>攻击</dt><dd>10 / 0.5s</dd></div>
+              <div><dt>移速</dt><dd>0.5s / 格</dd></div>
+              <div><dt>射程</dt><dd>近战 1 格</dd></div>
+            </dl>
+          </article>
+          <article class="unit-card">
+            <div class="unit-top"><img class="unit-icon" src="assets/img/unit_archer.png" alt="弓箭手（公主）造型" width="96" height="96"><span class="cost">3</span></div>
+            <h3>弓箭手 <small>参考“公主”</small></h3>
+            <p class="unit-sub">头冠 + 长弓 + 箭矢，前后都能射</p>
+            <dl class="stats">
+              <div><dt>血量</dt><dd>30</dd></div>
+              <div><dt>攻击</dt><dd>8 / 0.5s（箭矢）</dd></div>
+              <div><dt>移速</dt><dd>0.5s / 格</dd></div>
+              <div><dt>射程</dt><dd>3 格</dd></div>
+            </dl>
+          </article>
+          <article class="unit-card giant">
+            <div class="unit-top"><img class="unit-icon" src="assets/img/unit_giant.png" alt="巨人造型" width="110" height="110"><span class="cost">5</span></div>
+            <h3>巨人 <small>黄铠甲</small></h3>
+            <p class="unit-sub">无视小兵，只拆国王塔</p>
+            <dl class="stats">
+              <div><dt>血量</dt><dd>150</dd></div>
+              <div><dt>攻击</dt><dd>20 / 0.8s（仅塔）</dd></div>
+              <div><dt>移速</dt><dd>0.8s / 格</dd></div>
+              <div><dt>目标</dt><dd>国王塔</dd></div>
+            </dl>
+          </article>
+          <article class="unit-card upcoming">
+            <div class="unit-top"><img class="unit-icon" src="assets/img/unit_cannon.png" alt="加农炮设计示意" width="96" height="96"><span class="cost tag">v8 规划</span></div>
+            <h3>加农炮 <small>建筑</small></h3>
+            <p class="unit-sub">己方半场中央建筑位；有炮时兵优先拆炮</p>
+            <dl class="stats">
+              <div><dt>费用</dt><dd>3 圣水</dd></div>
+              <div><dt>血量</dt><dd>80</dd></div>
+              <div><dt>持续</dt><dd>15 秒</dd></div>
+              <div><dt>攻击</dt><dd>10 / 0.8s · 3 格</dd></div>
+            </dl>
+          </article>
+        </div>
+        <div class="model-preview">
+          <div>
+            <h3>第 2 版建模</h3>
+            <p>右侧为第 2 版建模放大设计图（8 色）：骑士长枪、弓箭手弓+箭、巨人黄铠甲、小兵尖耳；游戏内真实渲染见上方战斗帧与下方截图。</p>
+          </div>
+          <img src="assets/img/sprites_v2.png" alt="第2版兵种建模设计预览" loading="lazy">
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= CONTROLS ================= -->
+    <section class="section alt" id="controls">
+      <div class="wrap">
+        <div class="section-head">
+          <span class="eyebrow">04 / 操作 &amp; 拨码</span>
+          <h2>上手只要三颗键，换模式记得断电</h2>
+          <p>F1–F10 为独立按键；F7–F10 需要 KSI 拨下。LCD 与蜂鸣器由 CTRL_SW 模式互斥选择。</p>
+        </div>
+        <div class="control-grid">
+          <div class="panel">
+            <h3>按键</h3>
+            <table class="table">
+              <thead><tr><th>场景</th><th>操作</th></tr></thead>
+              <tbody>
+                <tr><td>主菜单</td><td>F1 / F4 上移，F2 / F5 下移，F6 / F9 / F3 确认，F8 返回</td></tr>
+                <tr><td>难度菜单</td><td>同上（易 / 中 / 难）</td></tr>
+                <tr><td>P1 对战</td><td>F1 循环选卡 · F2 切路 · F6 投放 · F7 暂停</td></tr>
+                <tr><td>P2 对战</td><td>F4 循环选卡 · F5 切路 · F9 投放 · F10 暂停</td></tr>
+                <tr><td>通用</td><td>F3 暂停 / 继续；F8 返回主菜单</td></tr>
+                <tr><td>结算</td><td>F6 / F9 / F3 重新开始；F8 回主菜单</td></tr>
+              </tbody>
+            </table>
+            <p class="note">单人模式下 P1 / P2 两组键都能控制 P1。</p>
+          </div>
+          <div class="panel">
+            <h3>板卡拨码</h3>
+            <div class="mode-tabs" role="tablist">
+              <button class="mode-tab active" data-mode="sound" role="tab" aria-selected="true">🔊 声音模式 DP9=2</button>
+              <button class="mode-tab" data-mode="lcd" role="tab" aria-selected="false">🖥 LCD 模式 DP9=3</button>
+            </div>
+            <div class="mode-body" id="modeSound">
+              <ul class="ticks">
+                <li>CTRL_SW：<b>SEL1 = 上，SEL2 = 下</b>（DP9 显示 2）——蜂鸣器 B6 接通。</li>
+                <li>BZ1 跳线：2-3 接喇叭（推荐，音色好）；1-2 接蜂鸣器。</li>
+                <li>LCD_ALONE：KSI 下（F7–F10）、VLPO 下（VGA + LED1–7）、TIS 下（VGA）。</li>
+                <li>SW1 下（游戏）/ 上（彩条 + 1kHz 自检音）；SW2 下（BGM 开）/ 上（静音）。</li>
+                <li>VGA 顶部中间<b>始终</b>显示倒计时；此时 LCD 无显示。</li>
+              </ul>
+            </div>
+            <div class="mode-body hidden" id="modeLcd">
+              <ul class="ticks">
+                <li>CTRL_SW：<b>SEL1 = 下，SEL2 = 上，TLEN = 下，TLS = 上</b>（DP9 显示 3）。</li>
+                <li>LCD_ALONE：<b>TLAS = 上，TLAE = 下</b>（若 LCD 无字再试 TLAE = 上）；KSI 下、VLPO 下、TIS 下。</li>
+                <li>LCD 第 1 行：<code>TOWER CLASH</code> / <code>TIME 02:59</code> / <code>PAUSED 02:31</code> / <code>OVERTIME</code> / <code>GAME OVER</code>。</li>
+                <li>LCD 第 2 行固定：<code>http://localhost</code>（就是本页面）。</li>
+                <li>此模式<b>无声音</b>（B6 未接通）；VGA 与按键正常，VGA 倒计时仍显示。</li>
+              </ul>
+            </div>
+            <p class="note">更换模式请先断电，再拨开关并重新上电下载。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= SHOTS ================= -->
+    <section class="section" id="shots">
+      <div class="wrap">
+        <div class="section-head">
+          <span class="eyebrow">05 / 实机画面</span>
+          <h2>以下都是真实 RTL 仿真帧</h2>
+          <p>由顶层测试平台在 25MHz 像素时钟下按真实按键/状态采样而成的 640×480 帧；点击可放大。</p>
+        </div>
+        <div class="gallery" id="gallery">
+          <figure class="shot">
+            <img src="assets/img/battle.png" alt="战斗画面：倒计时 02:59、塔血量 100/62、兵种与箭矢" loading="lazy">
+            <figcaption><b>战斗</b>：顶部倒计时 <code>02:59</code>、塔血量数字、兵种/箭矢/炮弹与头顶血条。</figcaption>
+          </figure>
+          <figure class="shot">
+            <img src="assets/img/dual.png" alt="双人模式画面" loading="lazy">
+            <figcaption><b>双人同屏</b>：玩家 2 的迷你卡、选路标记、双方各自圣水与冷却。</figcaption>
+          </figure>
+          <figure class="shot">
+            <img src="assets/img/overtime.png" alt="加时画面：双方 47 / 62 同时掉血" loading="lazy">
+            <figcaption><b>加时</b>：<code>00:00</code> 后“加时”，双方每 0.5 秒同时 −5。</figcaption>
+          </figure>
+          <figure class="shot">
+            <img src="assets/img/explode.png" alt="国王塔爆炸画面" loading="lazy">
+            <figcaption><b>塔爆炸</b>：火球、碎片、余烬与四边闪光，约 1.5 秒后进结算。</figcaption>
+          </figure>
+          <figure class="shot">
+            <img src="assets/img/draw.png" alt="平局结算画面" loading="lazy">
+            <figcaption><b>平局</b>：双方同一拍到 0，两塔同时爆炸，结算“平局”。</figcaption>
+          </figure>
+          <figure class="shot">
+            <img src="assets/img/gianthunt.png" alt="围杀巨人画面" loading="lazy">
+            <figcaption><b>围杀巨人</b>：骑士贴身、弓手回身向下射箭；巨人是 20×20 黄甲。</figcaption>
+          </figure>
+          <figure class="shot">
+            <img src="assets/img/basehit.png" alt="塔打贴脸小兵画面" loading="lazy">
+            <figcaption><b>塔打贴脸兵</b>：炮弹从塔顶 376 起飞，cell 0 的兵不再免疫。</figcaption>
+          </figure>
+          <figure class="shot">
+            <img src="assets/img/menu.png" alt="主菜单画面" loading="lazy">
+            <figcaption><b>主菜单</b>：单机 / 双机与操作提示，左上角标题与选项箭头。</figcaption>
+          </figure>
+          <figure class="shot">
+            <img src="assets/img/pause.png" alt="暂停画面" loading="lazy">
+            <figcaption><b>暂停</b>：F3 继续 / F8 返回；倒计时停表，双模式 LCD 同步显示 PAUSED。</figcaption>
+          </figure>
+          <figure class="shot">
+            <img src="assets/img/result.png" alt="结算画面" loading="lazy">
+            <figcaption><b>结算</b>：玩家 1 胜 / 玩家 2 胜 / 平局（图中为单机“胜”）；F6 重开、F8 返回。</figcaption>
+          </figure>
+        </div>
+        <details class="design-previews">
+          <summary>设计预览图（非实拍，标注“设计图”）</summary>
+          <div class="preview-grid">
+            <figure><img src="assets/img/design_tower_hp.png" alt="塔数值、倒计时与LCD设计预览" loading="lazy"><figcaption>塔数值 + 倒计时 + LCD 版面设计图</figcaption></figure>
+            <figure><img src="assets/img/design_overtime.png" alt="加时掉血流程设计预览" loading="lazy"><figcaption>加时平分血流程设计图</figcaption></figure>
+            <figure><img src="assets/img/design_explosion.png" alt="爆炸序列设计预览" loading="lazy"><figcaption>爆炸序列设计图</figcaption></figure>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <!-- ================= TECH ================= -->
+    <section class="section alt" id="tech">
+      <div class="wrap">
+        <div class="section-head">
+          <span class="eyebrow">06 / 技术实现</span>
+          <h2>没有帧缓存，画面是“算”出来的</h2>
+          <p>50MHz 晶振二分频得到 25MHz 像素时钟；VGA 采用 801×526 时序（≈59.3Hz）。每个像素由 (x,y) 组合逻辑实时合成，文字来自 16×16 字库 ROM。</p>
+        </div>
+        <div class="arch">
+          <div class="arch-row">
+            <div class="node"><b>F1–F10 按键</b><span>input_ctrl 消抖 / 单次触发</span></div>
+            <div class="node"><b>SW1 / SW2</b><span>自检 / BGM 静音</span></div>
+          </div>
+          <div class="arrow">↓ press / 开关</div>
+          <div class="node big"><b>game_engine</b><span>菜单状态机 · 圣水/冷却/槽位 · 兵种 AI 与索敌 · 塔炮弹 · 倒计时/加时/爆炸 · 三档 AI</span></div>
+          <div class="arrow">↓ 状态 / 兵 / 弹 / 血量 / 时间</div>
+          <div class="arch-three">
+            <div class="node"><b>draw_engine</b><span>像素合成：场地/河/桥/塔/兵精灵/血条/弹道/爆炸/小地图卡</span></div>
+            <div class="node"><b>text_layer + font_rom</b><span>16×16 中英文字库 · 动态数字（血量/倒计时）</span></div>
+            <div class="node"><b>audio</b><span>单音源优先级：胜负旋律 &gt; 音效 &gt; BGM</span></div>
+          </div>
+          <div class="arrow">↓ 三拍流水线（图形/文字/同步）</div>
+          <div class="arch-three">
+            <div class="node"><b>VGA 640×480</b><span>HS / VS / R / G / B，8 色</span></div>
+            <div class="node"><b>LCD1602</b><span>倒计时/状态 + <code>http://localhost</code></span></div>
+            <div class="node"><b>B6 喇叭</b><span>BGM / 音效 / 胜负旋律 / 1kHz 自检</span></div>
+          </div>
+        </div>
+        <div class="spec-grid">
+          <div class="spec"><span>器件</span><b>Cyclone III EP3C55F484I7</b></div>
+          <div class="spec"><span>逻辑单元</span><b>12,174 / 55,856（22%）</b></div>
+          <div class="spec"><span>存储器</span><b>16 × M9K（字库 ROM）</b></div>
+          <div class="spec"><span>时序</span><b>setup 4.77ns · hold 0.39ns（均通过）</b></div>
+          <div class="spec"><span>画面</span><b>640×480 @ ≈59.3Hz，8 色</b></div>
+          <div class="spec"><span>工具链</span><b>Quartus II 9.0 · ModelSim SE-64 2020.4</b></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= ROADMAP ================= -->
+    <section class="section" id="roadmap">
+      <div class="wrap">
+        <div class="section-head">
+          <span class="eyebrow">07 / 开发历程</span>
+          <h2>从双路对推到加时爆炸</h2>
+          <p>每个版本都经过仿真用例 + 上板验证后再进入下一版。</p>
+        </div>
+        <ol class="timeline">
+          <li><b>v1–v3</b><span>菜单 / 难度 / 对战核心：圣水、3 兵种、双路、塔炮弹、河与桥、暂停、结算、音效、双人。</span></li>
+          <li><b>v4</b><span>第 4 张卡「巨人」、塔内“卢 / 段”字、菜单 BGM。</span></li>
+          <li><b>v5</b><span>弓箭手射箭动画、兵种头顶红血条、塔炮弹/弓矢区分、巨人平衡与射程 3 格。</span></li>
+          <li><b>v6</b><span>第 2 版造型（长枪/持弓/黄甲）、塔血量数字、3 分钟倒计时、加时平分血、塔爆炸、平局。</span></li>
+          <li><b>v6b–v6d</b><span>巨人 150 血 / 20 伤 / 0.8s；塔打 cell 0 修复与 T1 强化；弓手方向位；巨人围杀、回头追击、塔优先巨人；骑士移速修复。</span></li>
+          <li class="now"><b>v7 ✦ 当前</b><span>LCD1602 两行：倒计时 / 状态 + <code>http://localhost</code>；VGA 倒计时双模式常显。</span></li>
+          <li class="next"><b>v8 · 规划</b><span>加农炮 + 第 5 张卡 + 5 卡槽；兵优先拆炮（近战斜走拆炮、弓手 3 格互射、巨人先拆炮）、挡路兵先打；中/难 AI 放炮。</span></li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- ================= TEAM ================= -->
+    <section class="section alt" id="team">
+      <div class="wrap">
+        <div class="section-head">
+          <span class="eyebrow">08 / 团队</span>
+          <h2>三个人，一块板</h2>
+          <p>首都师范大学信息工程学院 · 数字系统综合设计实践课程项目</p>
+        </div>
+        <div class="team-grid">
+          <article class="member">
+            <div class="avatar">段</div>
+            <h3>段智韬</h3>
+            <p class="sid">学号 1241001006</p>
+            <p>项目成员 · 规则 / Verilog / 上板调试 / 展示</p>
+          </article>
+          <article class="member">
+            <div class="avatar">卢</div>
+            <h3>卢泊宇</h3>
+            <p class="sid">学号 1241001015</p>
+            <p>项目成员 · 规则 / Verilog / 上板调试 / 展示</p>
+          </article>
+          <article class="member">
+            <div class="avatar">段</div>
+            <h3>段富杰</h3>
+            <p class="sid">学号 1241001005</p>
+            <p>项目成员 · 规则 / Verilog / 上板调试 / 展示</p>
+          </article>
+        </div>
+        <div class="thanks">
+          <p>感谢老师与助教在引脚、板卡模式与上板调试上的指导；特别感谢每一次“再上一版试试”的耐心。</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div>
+        <a class="brand small" href="#top"><span class="brand-mark">塔</span><span class="brand-text">双路推塔<small>皇室对决</small></span></a>
+        <p>FPGA 课程设计 · 本地展示页 · 地址 <code>http://localhost</code></p>
+      </div>
+      <div class="footer-note">
+        <p>截图均为 ModelSim 真实 RTL 仿真帧；设计预览图已标注“设计图”。</p>
+        <p>页面无外部依赖，可离线本地运行。</p>
+      </div>
+    </div>
+  </footer>
+
+  <div class="lightbox" id="lightbox" hidden>
+    <button class="lb-close" id="lbClose" aria-label="关闭">✕</button>
+    <img id="lbImg" alt="">
+    <p id="lbCap"></p>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="回到顶部" hidden>↑</button>
+
+  <script src="app.js"></script>
+</body>
+</html>
