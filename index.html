@@ -34,7 +34,7 @@
     <section class="hero">
       <div class="wrap hero-grid">
         <div class="hero-copy">
-          <div class="badge">FPGA 课程设计 · 当前版本 v7</div>
+          <div class="badge">FPGA 课程设计 · 当前版本 v7b</div>
           <h1>双路推塔<span class="dot">·</span><br><em>皇室对决</em></h1>
           <p class="lead">
             一块 <strong>Cyclone III EP3C55</strong> 开发板、一路 <strong>VGA 640×480</strong> 信号、两条兵线。
@@ -110,7 +110,7 @@
           <article class="feature">
             <div class="f-icon">🖥</div>
             <h3>LCD1602 状态屏</h3>
-            <p>第 1 行显示倒计时 / 状态，第 2 行显示完整网址 <code>http://localhost</code>。</p>
+            <p>第 1 行显示倒计时 / 状态，第 2 行用 16 字符窗口<strong>滚动显示公网网址</strong> <code>https://aurora-david.github.io/tower-clash/</code>。</p>
           </article>
         </div>
       </div>
@@ -174,7 +174,7 @@
             </ul>
           </article>
         </div>
-        <p class="note">※ 加农炮与第 5 张卡（3 费 / 80 血 / 15 秒 / 10 伤害每 0.8 秒 / 射程 3 格）正在 v8 开发中，尚未进入当前 .sof；上方规则均为 v7 已实现内容。</p>
+        <p class="note">※ 加农炮与第 5 张卡（3 费 / 80 血 / 15 秒 / 10 伤害每 0.8 秒 / 射程 3 格）正在 v8 开发中，尚未进入当前 .sof；上方规则均为 v7b 已实现内容。</p>
       </div>
     </section>
 
@@ -297,7 +297,7 @@
                 <li>CTRL_SW：<b>SEL1 = 下，SEL2 = 上，TLEN = 下，TLS = 上</b>（DP9 显示 3）。</li>
                 <li>LCD_ALONE：<b>TLAS = 上，TLAE = 下</b>（若 LCD 无字再试 TLAE = 上）；KSI 下、VLPO 下、TIS 下。</li>
                 <li>LCD 第 1 行：<code>TOWER CLASH</code> / <code>TIME 02:59</code> / <code>PAUSED 02:31</code> / <code>OVERTIME</code> / <code>GAME OVER</code>。</li>
-                <li>LCD 第 2 行固定：<code>http://localhost</code>（就是本页面）。</li>
+                <li>LCD 第 2 行：滚动显示公网地址 <code>https://aurora-david.github.io/tower-clash/</code>（16 字符窗口逐格左移、首尾停顿约 1.6s，约 14 秒一轮）。</li>
                 <li>此模式<b>无声音</b>（B6 未接通）；VGA 与按键正常，VGA 倒计时仍显示。</li>
               </ul>
             </div>
@@ -392,7 +392,7 @@
           <div class="arrow">↓ 三拍流水线（图形/文字/同步）</div>
           <div class="arch-three">
             <div class="node"><b>VGA 640×480</b><span>HS / VS / R / G / B，8 色</span></div>
-            <div class="node"><b>LCD1602</b><span>倒计时/状态 + <code>http://localhost</code></span></div>
+            <div class="node"><b>LCD1602</b><span>倒计时/状态 + GitHub 网址滚动窗口</span></div>
             <div class="node"><b>B6 喇叭</b><span>BGM / 音效 / 胜负旋律 / 1kHz 自检</span></div>
           </div>
         </div>
@@ -421,7 +421,7 @@
           <li><b>v5</b><span>弓箭手射箭动画、兵种头顶红血条、塔炮弹/弓矢区分、巨人平衡与射程 3 格。</span></li>
           <li><b>v6</b><span>第 2 版造型（长枪/持弓/黄甲）、塔血量数字、3 分钟倒计时、加时平分血、塔爆炸、平局。</span></li>
           <li><b>v6b–v6d</b><span>巨人 150 血 / 20 伤 / 0.8s；塔打 cell 0 修复与 T1 强化；弓手方向位；巨人围杀、回头追击、塔优先巨人；骑士移速修复。</span></li>
-          <li class="now"><b>v7 ✦ 当前</b><span>LCD1602 两行：倒计时 / 状态 + <code>http://localhost</code>；VGA 倒计时双模式常显。</span></li>
+          <li class="now"><b>v7b ✦ 当前</b><span>LCD1602 两行：倒计时 / 状态 + 公网地址滚动窗口；VGA 倒计时双模式常显；网站已上线 GitHub Pages。</span></li>
           <li class="next"><b>v8 · 规划</b><span>加农炮 + 第 5 张卡 + 5 卡槽；兵优先拆炮（近战斜走拆炮、弓手 3 格互射、巨人先拆炮）、挡路兵先打；中/难 AI 放炮。</span></li>
         </ol>
       </div>

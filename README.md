@@ -7,7 +7,7 @@
 powershell -ExecutionPolicy Bypass -File tools\serve_website.ps1
 ```
 
-然后浏览器打开 **http://localhost**（80 端口；LCD1602 第 2 行显示的也是这个地址）。
+然后浏览器打开 **http://localhost**（80 端口；本地离线演示）。LCD1602 第 2 行滚动显示的公网地址是 **https://aurora-david.github.io/tower-clash/**。
 也可以直接在本目录运行：
 
 ```powershell
@@ -62,7 +62,7 @@ powershell -ExecutionPolicy Bypass -File tools\uninstall_website_autostart.ps1
 - 在线网址：**https://aurora-david.github.io/tower-clash/**
 - 源码仓库：**https://github.com/Aurora-David/tower-clash**（public，已启用 Pages：main / root）
 - 本地 `website/` 的 git 已与 `origin/main` 对齐；以后改完 `git add . && git commit -m "update" && git push` 即可自动重新发布。
-- 详见 [`DEPLOY.md`](DEPLOY.md)。注意 GitHub Pages 地址较长（40+ 字符），LCD 16 字符限制下需要滚动显示或短域名，现场断网演示仍建议用本地 `http://localhost`。
+- 详见 [`DEPLOY.md`](DEPLOY.md)。GitHub Pages 地址 43 字符 > LCD 16 字符，因此 **v7b 的 LCD 第 2 行采用滚动窗口显示完整公网地址**（每 0.4s 左移 1 格，首尾停 1.6s）；现场断网演示仍建议用本地 `http://localhost`。
 
 ## 修改 / 重新生成
 

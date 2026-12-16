@@ -7,6 +7,7 @@
 > - 以后修改网站：改文件 → `git add . && git commit -m "..." && git push`，Pages 会自动重新构建（1–2 分钟）。
 > - 备选：直接在 GitHub 仓库网页 “Add file → Upload files” 上传新文件。
 > - 注：本机 `git push/fetch` 到 github.com 偶尔会被网络重置，失败时重试或改用网页上传即可。
+> - **LCD 显示**：v7b 起 LCD 第 2 行滚动显示完整公网地址（43 字符；16 字符窗口、0.4s/格、首尾各停 1.6s）；现场断网仍可用本地 `http://localhost`。
 
 GitHub Pages 可以把 `website/` 这个纯静态站点免费托管成公网网址，任何设备、任何时间都能打开。
 项目**已在本目录执行过 `git init` 并做了首次提交**（`main` 分支），你只需要创建 GitHub 仓库并 push。
@@ -14,7 +15,7 @@ GitHub Pages 可以把 `website/` 这个纯静态站点免费托管成公网网�
 ## 0. 先弄清楚两件事
 
 1. **Pages 地址一般比较长**，例如 `https://你的用户名.github.io/tower-clash/`（30+ 字符），
-   而 LCD1602 一行只有 16 字符；当前 LCD 第 2 行显示的是 `http://localhost`（本地服务）。
+   而 LCD1602 一行只有 16 字符；v7b 起第 2 行改用滚动窗口显示完整公网地址（43 字符），本地 `http://localhost` 仍可离线访问。
    - 现场演示/断网环境：建议继续用本地 `http://localhost`（需要本地 80 端口服务）；
    - 想让 LCD 显示公网地址：需要「LCD 第 2 行滚动显示完整长网址」（改 `lcd1602.v` 重编译）或购买一个短域名（如 `https://xx.cn`，12 字符左右）；详见后面。
 2. **“永存”是相对的**：只要 GitHub 账号和仓库还在、Pages 还开着，网址就一直能访问；删仓库/删账号/违反平台规则会失效。
@@ -63,15 +64,12 @@ git push -u origin main
 
 LCD 一行 16 字符，`https://用户名.github.io/tower-clash/` 放不下。三个办法：
 
-1. **LCD 保持 `http://localhost`**（当前 v7）：
-   - 本地演示：先运行 `tools\serve_website.ps1`，`http://localhost` 可开；
-   - GitHub Pages 只作为在线存档/分享链接（不乱码、不需要本地服务）。
-2. **LCD 第 2 行滚动显示长网址（v7b）**：
-   - 在 `lcd1602.v` 里把第 2 行改成滚动窗口（每次显示 16 个字符，逐格左移、首尾停顿），
-     然后 `FLASH` 新的 .sof；LCD 仍能轮播完整 GitHub Pages 地址。需要的话告诉我，我来改。
-3. **买一个短域名**（可选）：
+1. **LCD 第 2 行滚动显示长网址（v7b，已做）**：
+   - 每次显示 16 个字符，每 0.4s 左移 1 格，首尾各停 1.6s，约 14 秒一轮；LCD 能完整轮播 `https://aurora-david.github.io/tower-clash/`；
+   - 本地 `http://localhost` 仍可离线访问（运行 `tools\serve_website.ps1`）。
+2. **买一个短域名**（可选）：
    - 例如 `xx.cn` / `tower.xx`；GitHub Pages 的 Custom domain 填 `xx.cn`，DNS 加 CNAME 指向 `<用户名>.github.io`；
-   - 若完整网址 ≤16 字符（如 `https://ab.cn` = 12 字符），把 `lcd1602.v` 的 `LINE2` 改成它并重新编译即可。
+   - 若完整网址 ≤16 字符（如 `https://ab.cn` = 12 字符），把 `lcd1602.v` 的 `URL2` 与 `URL_LAST` 改成它并重新编译即可。
 
 ## 注意
 
