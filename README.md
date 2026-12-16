@@ -58,10 +58,11 @@ powershell -ExecutionPolicy Bypass -File tools\uninstall_website_autostart.ps1
 
 ## 部署到 GitHub Pages（长期在线 / 分享）
 
-本项目目录已初始化 git（`main` 分支、首次提交），详见 [`DEPLOY.md`](DEPLOY.md)：
-网页上传 `website/` 内容到公开仓库 → Settings → Pages 选 `main / (root)` → 得到
-`https://<用户名>.github.io/<仓库名>/`；或用 git push。注意 GitHub Pages 地址较长（30+ 字符），
-LCD 15/16 字符限制下需要滚动显示或短域名，现场断网演示仍建议用本地 `http://localhost`。
+**已部署完成：**
+- 在线网址：**https://aurora-david.github.io/tower-clash/**
+- 源码仓库：**https://github.com/Aurora-David/tower-clash**（public，已启用 Pages：main / root）
+- 本地 `website/` 的 git 已与 `origin/main` 对齐；以后改完 `git add . && git commit -m "update" && git push` 即可自动重新发布。
+- 详见 [`DEPLOY.md`](DEPLOY.md)。注意 GitHub Pages 地址较长（40+ 字符），LCD 16 字符限制下需要滚动显示或短域名，现场断网演示仍建议用本地 `http://localhost`。
 
 ## 修改 / 重新生成
 

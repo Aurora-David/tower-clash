@@ -1,5 +1,13 @@
 # 部署到 GitHub Pages（让网址长期在线）
 
+> **当前状态：已部署完成 ✅**
+> - 在线网址：**https://aurora-david.github.io/tower-clash/**
+> - 源码仓库：**https://github.com/Aurora-David/tower-clash**（public）
+> - 本地 `website/` 的 git 已与远端 `origin/main` 对齐；
+> - 以后修改网站：改文件 → `git add . && git commit -m "..." && git push`，Pages 会自动重新构建（1–2 分钟）。
+> - 备选：直接在 GitHub 仓库网页 “Add file → Upload files” 上传新文件。
+> - 注：本机 `git push/fetch` 到 github.com 偶尔会被网络重置，失败时重试或改用网页上传即可。
+
 GitHub Pages 可以把 `website/` 这个纯静态站点免费托管成公网网址，任何设备、任何时间都能打开。
 项目**已在本目录执行过 `git init` 并做了首次提交**（`main` 分支），你只需要创建 GitHub 仓库并 push。
 
